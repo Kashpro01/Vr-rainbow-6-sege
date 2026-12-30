@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BREACHPOINT — Quest 2 Prototype</title>
+  <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+  <style>
+    html,body{margin:0;background:#101820;color:#eef4f8;font:16px system-ui,sans-serif}
+    #help{position:fixed;z-index:5;left:12px;top:12px;max-width:340px;padding:12px 14px;
+      background:#101820e8;border:1px solid #4d6879;border-radius:12px;line-height:1.4}
+    #help strong{color:#8fe3d0} #help button{margin-top:8px;padding:8px 12px;border:0;border-radius:8px;background:#8fe3d0;color:#102027;font-weight:700}
+    #status{color:#b8d8e5;font-size:14px}
+  </style>
+</head>
+<body>
+<div id="help">
+  <strong>BREACHPOINT — TRAINING BUILD</strong><br>
+  Quest: press Enter VR. Point a controller laser at a panel and press trigger.<br>
+  Left stick: move. Right stick: turn. Panels: CAM 1 / CAM 2, SCAN, SHIELD, OBJECTIVE.<br>
+  <span id="status">Loading scene…</span><br>
+  <button id="hide">Hide instructions</button>
+</div>
+
+<a-scene background="color: #17232c" renderer="colorManagement: true; antialias: true"
+         vr-mode-ui="enabled: true" webxr="optionalFeatures: local-floor, bounded-floor">
+  <a-assets>
+    <a-mixin id="panel" geometry="primitive: box; width: 0.72; height: 0.34; depth: 0.08"
+      material="color: #263b49; roughness: 0.8"
+      class="clickable"></a-mixin>
+  </a-assets>
+
+  <!-- Room -->
+  <a-box position="0 1.5 -5" width="12" height="3" depth="0.2" color="#304652"></a-box>
+  <a-box position="0 1.5 5" width="12" height="3" depth="0.2" color="#304652"></a-box>
+  <a-box position="-6 1.5 0" width="0.2" height="3" depth="10" color="#263b46"></a-box>
+  <a-box position="6 1.5 0" width="0.2" height="3" depth="10" color="#263b46"></a-box>
+  <a-plane rotation="-90 0 0" width="12" height="10" color="#43515a"></a-plane>
+  <a-plane position="0 3 0" rotation="90 0 0" width="12" height="10" color="#1b2932"></a-plane>
+  <a-box position="-2 0.55 -1.6" width="2.2" height="1.1" depth="0.8" color="#52616a"></a-box>
+  <a-box position="2.1 0.6 -3.0" width="1.5" height="1.2" depth="0.8" color="#52616a"></a-box>
+  <a-cylinder position="0 0.12 -4.2" radius="0.75" height="0.24" color="#21a58e"></a-cylinder>
+  <a-torus position="0 0.27 -4.2" rotation="90 0 0" radius="0.55" radius-tubular="0.035" color="#a1f5df"></a-torus>
+
+  <!-- Camera monitor wall and control panels -->
+  <a-plane position="0 2.05 -4.82" width="3.2" height="1.35" color="#071117"></a-plane>
+  <a-text id="camTitle" value="CAM 1 — NORTH HALL" position="-1.42 2.55 -4.7" width="3.0" color="#8fe3d0"></a-text>
+  <a-box id="camView" position="0 1.95 -4.7" width="2.75" height="0.9" depth="0.03" color="#244a50"></a-box>
+  <a-text id="camViewText" value="LIVE FEED: NORTH HALL\nMovement: none detected" position="-1.25 2.0 -4.65" width="2.5" color="#e5f4f5"></a-text>
+
+  <a-entity id="ui" position="0 1.25 -3.5">
+    <a-entity id="cam1" mixin="panel" position="-1.35 0 0" text="value: CAM 1; align: center; color: #ffffff; width: 2.8"
+      class="clickable" data-action="cam1"></a-entity>
+    <a-entity id="cam2" mixin="panel" position="-0.45 0 0" text="value: CAM 2; align: center; color: #ffffff; width: 2.8"
+      class="clickable" data-action="cam2"></a-entity>
+    <a-entity id="scan" mixin="panel" position="0.45 0 0" text="value: SCAN; align: center; color: #ffffff; width: 2.8"
+      class="clickable" data-action="scan"></a-entity>
+    <a-entity id="shield" mixin="panel" position="1.35 0 0" text="value: SHIELD; align: center; color: #ffffff; width: 2.8"
+      class="clickable" data-action="shield"></a-entity>
+  </a-entity>
+  <a-entity id="objective" position="0 0.55 -4.1" class="clickable" data-action="objective">
+    <a-box class="clickable" width="1.25" height="0.28" depth="0.12" color="#147e6d"></a-box>
+    <a-text value="SECURE DATA" align="center" color="#ffffff" width="2.4" position="0 0.02 0.08"></a-text>
+  </a-entity>
+
+  <!-- Decorative markers -->
+  <a-sphere position="-4 1.2 -3.8" radius="0.12" color="#e4b45f"></a-sphere>
+  <a-sphere position="4 1.2 -3.8" radius="0.12" color="#e4b45f"></a-sphere>
+  <a-text value="TRAINING ROOM" position="-5.4 2.7 -4.8" width="4" color="#d4e2e8"></a-text>
+
+  <!-- Player rig -->
+  <a-entity id="rig" position="0 0 3.5">
+    <a-camera id="player" position="0 1.6 0" wasd-controls="enabled: false" look-controls="pointerLockEnabled: false">
+      <a-cursor rayOrigin="entity" fuse="false" color="#8fe3d0"></a-cursor>
+    </a-camera>
+    <a-entity id="leftHand" laser-controls="hand: left" cursor="rayOrigin: entity; fuse: false; downEvents: triggerdown; upEvents: triggerup" raycaster="objects: .clickable; far: 8" line="color: #8fe3d0"></a-entity>
+    <a-entity id="rightHand" laser-controls="hand: right" cursor="rayOrigin: entity; fuse: false; downEvents: triggerdown; upEvents: triggerup" raycaster="objects: .clickable; far: 8" line="color: #8fe3d0"></a-entity>
+  </a-entity>
+</a-scene>
+
+<script>
+(() => {
+  const status = document.getElementById('status');
+  const title = document.getElementById('camTitle');
+  const view = document.getElementById('camView');
+  const viewText = document.getElementById('camViewText');
+  const rig = document.getElementById('rig');
+  let activeCam = 1, scanned = false, shieldOn = false, secured = false;
+  const setStatus = s => status.textContent = s;
+  function action(name) {
+    if (name === 'cam1' || name === 'cam2') {
+      activeCam = name === 'cam1' ? 1 : 2;
+      title.setAttribute('value', activeCam === 1 ? 'CAM 1 — NORTH HALL' : 'CAM 2 — OBJECTIVE ROOM');
+      view.setAttribute('color', activeCam === 1 ? '#244a50' : '#4b3e2b');
+      viewText.setAttribute('value', activeCam === 1
+        ? 'LIVE FEED: NORTH HALL\\nMovement: none detected'
+        : 'LIVE FEED: OBJECTIVE ROOM\\nSignal: stable');
+      setStatus('Viewing camera ' + activeCam + '.');
+    } else if (name === 'scan') {
+      scanned = true;
+      viewText.setAttribute('value', 'SCAN COMPLETE\\nTraining marker detected near cover');
+      setStatus('Scanner pinged. Training marker highlighted.');
+      const marker = document.querySelector('a-sphere');
+      marker.setAttribute('color', '#8fe3d0');
+      marker.setAttribute('radius', '0.2');
+    } else if (name === 'shield') {
+      shieldOn = !shieldOn;
+      view.setAttribute('color', shieldOn ? '#1c7770' : (activeCam === 1 ? '#244a50' : '#4b3e2b'));
+      setStatus('Signal shield ' + (shieldOn ? 'ON' : 'OFF') + '.');
+    } else if (name === 'objective') {
+      secured = true;
+      setStatus('Objective secured! Training round complete.');
+      document.querySelector('#objective a-box').setAttribute('color', '#e4b45f');
+    }
+  }
+  document.querySelectorAll('[data-action]').forEach(el => {
+    el.addEventListener('click', () => action(el.getAttribute('data-action')));
+  });
+  document.querySelector('#hide').addEventListener('click', () => {
+    document.querySelector('#help').style.display = 'none';
+  });
+  const scene = document.querySelector('a-scene');
+  scene.addEventListener('loaded', () => setStatus('Ready. Enter VR from the Quest menu.'));
+  // Basic thumbstick locomotion and snap turning using WebXR controller gamepads.
+  scene.addEventListener('enter-vr', () => setStatus('In VR: left stick moves, right stick turns; point and trigger panels.'));
+  let lastTurn = 0;
+  function tick() {
+    const session = scene.renderer && scene.renderer.xr.getSession();
+    if (session) {
+      for (const source of session.inputSources) {
+        if (!source.gamepad) continue;
+        const hand = source.handedness;
+        const axes = source.gamepad.axes || [];
+        const x = axes.length >= 4 ? axes[2] : axes[0];
+        const y = axes.length >= 4 ? axes[3] : axes[1];
+        if (hand === 'left' && (Math.abs(x) > 0.12 || Math.abs(y) > 0.12)) {
+          const yaw = document.querySelector('#player').object3D.rotation.y;
+          const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+          const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+          const move = forward.multiplyScalar(-y).add(right.multiplyScalar(x)).multiplyScalar(0.055);
+          rig.object3D.position.add(move);
+          rig.object3D.position.x = Math.max(-4.8, Math.min(4.8, rig.object3D.position.x));
+          rig.object3D.position.z = Math.max(-4.2, Math.min(4.2, rig.object3D.position.z));
+        }
+        if (hand === 'right' && Math.abs(x) > 0.7 && Date.now() - lastTurn > 280) {
+          rig.object3D.rotation.y += x > 0 ? -Math.PI/6 : Math.PI/6;
+          lastTurn = Date.now();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  scene.addEventListener('loaded', () => requestAnimationFrame(tick));
+})();
+</script>
+</body>
+</html>
